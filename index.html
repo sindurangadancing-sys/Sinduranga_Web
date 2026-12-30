@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="si"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>සිඳුරඟ කලායතනය</title>
+<style>
+:root{--m:#6d1236;--g:#c9962f;--bg:#f6f7f8;--c:#fff;--t:#1d1a22}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 'Noto Sans Sinhala',system-ui,sans-serif;background:var(--bg);color:var(--t)}
+header{background:var(--m);color:#fff;padding:12px 16px;border-bottom:4px solid var(--g);font-size:1.25rem}
+nav{display:flex;overflow-x:auto;background:var(--c)}nav button{background:none;color:var(--t);border-bottom:3px solid transparent;border-radius:0;white-space:nowrap}
+nav button.on{border-color:var(--m);color:var(--m)}
+main{max-width:760px;margin:auto;padding:16px}
+input,select,button{font:inherit;padding:10px 14px;border:1px solid #ccc;border-radius:6px}
+input,select{width:100%;margin-bottom:8px;background:var(--c)}
+button{background:var(--m);color:#fff;border:0;cursor:pointer}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--c);padding:10px;border-bottom:1px solid #e5e5e5}
+[hidden]{display:none!important}#msg{position:fixed;bottom:12px;left:12px;right:12px;background:var(--t);color:#fff;padding:12px;border-radius:6px}
+@media print{body>*,main>*{display:none!important}main,#card{display:block!important;text-align:center}}
+</style>
+<header>සිඳුරඟ කලායතනය 2027</header>
+<main>
+<section id="login"><input id="user" placeholder="User name"><input id="pin" type="password" placeholder="PIN"><button onclick="login()">Login</button></section>
+<div id="app" hidden>
+<nav id="nav"></nav>
+<section data-t="මුල් පිටුව"><div id="stats"></div><h3>මේ මාසේ හිඟ ගාස්තු</h3><div id="unpaid"></div>
+<h3>වියදමක් එකතු කරන්න</h3><input id="desc" placeholder="විස්තරය"><input id="eamt" type="number" placeholder="මුදල"><button onclick="act('expense',{desc:val('desc'),amount:val('eamt')})">වියදම සුරකින්න</button></section>
+<section data-t="සිසුන්"><input id="name" placeholder="නම"><select id="cls"></select><input id="grade" placeholder="ශ්‍රේණිය"><input id="wa" placeholder="WhatsApp අංකය">
+<button onclick="act('addStudent',{name:val('name'),cls:val('cls'),grade:val('grade'),whatsapp:val('wa')})">සිසුවා ලියාපදිංචි කරන්න</button>
+<p><input id="find" placeholder="නම හෝ Reg No සොයන්න" oninput="list()"></p><div id="list"></div></section>
+<section data-t="පැමිණීම"><div id="cam"></div><button onclick="scan()">Camera එකෙන් scan කරන්න</button><p><input id="code" placeholder="හෝ Reg No ලියන්න"><button onclick="act('attend',{code:val('code')})">පැමිණීම mark කරන්න</button></section>
+<section data-t="ගාස්තු"><select id="reg"></select><input id="month" type="month"><input id="amt" type="number" value="1000"><button onclick="act('pay',{reg:val('reg'),month:val('month'),amount:val('amt')})">ගෙවීම සුරකින්න</button></section>
+</div>
+<div id="card" hidden><h2>සිඳුරඟ කලායතනය</h2><div id="qr" style="display:inline-block;background:#fff;padding:12px"></div><h3 id="cname"></h3><button onclick="print()">Print</button></div>
+</main><div id="msg" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const API='https://script.google.com/macros/s/AKfycbywVDZe8VKllLnX23mNvti7zr2XwdHaBugXMdoSQsDOV_E4JUzRW8aIEQYaq9ZJoo_1fA/exec';
+const $=id=>document.getElementById(id), val=id=>$(id).value.trim();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let token=sessionStorage.getItem('t'), D, busy=false, last='';
+$('cls').innerHTML=['Galewela','Beligamuwa','Madahapola','Madahapola Kanda','Makulpotha','Melsiripura','Omaragolla'].map(c=>`<option>${c}</option>`).join('');
+function say(m){$('msg').textContent=m;$('msg').hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>$('msg').hidden=true,4000)}
+async function api(body){const r=await fetch(API,{method:'POST',body:JSON.stringify({token,...body})});const j=await r.json();if(!j.ok)throw Error(j.error);return j.data}
+async function login(){try{token=await api({action:'login',user:val('user'),pin:val('pin')});sessionStorage.setItem('t',token);$('pin').value='';load()}catch(e){say(e.message)}}
+async function load(){try{D=await api({action:'data'});$('login').hidden=true;$('app').hidden=false;draw()}catch(e){say(e.message)}}
+async function act(action,d){if(busy)return;busy=true;say('සුරකිමින්...');
+ try{const r=await api({action,...d});if(r.msg)say(r.msg);else{D=r;draw();say('සුරැකුණා');['name','grade','wa','desc','eamt'].forEach(i=>$(i).value='')}}catch(e){say(e.message)}busy=false}
+function draw(){
+ $('stats').innerHTML=[['සිසුන්',D.students.length],['අද පැමිණීම',D.today],['මාසේ ආදායම','Rs. '+D.income],['මාසේ වියදම','Rs. '+D.expense],['ඉතිරිය','Rs. '+(D.income-D.expense)]].map(x=>`<div class="row">${x[0]}<b>${x[1]}</b></div>`).join('');
+ $('unpaid').innerHTML=D.unpaid.map(s=>{let n=s.WhatsApp.replace(/\D/g,'').replace(/^0/,'');if(n.length==9)n='94'+n;
+  return `<div class="row">${esc(s.Name)} (${esc(s.RegNo)})${n?`<a target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(s.Name+' ගේ '+D.month+' මාසයේ පංති ගාස්තුව ගෙවීමට ඇත. ස්තූතියි.')}">WhatsApp</a>`:''}</div>`}).join('')||'හිඟ කිසිවක් නැත';
+ $('reg').innerHTML=D.students.map(s=>`<option value="${esc(s.RegNo)}">${esc(s.RegNo+' - '+s.Name)}</option>`).join('');
+ $('month').value=$('month').value||D.month;list()}
+function list(){const q=val('find').toLowerCase();$('list').innerHTML=D.students.filter(s=>(s.RegNo+' '+s.Name).toLowerCase().includes(q)).slice(0,30).map(s=>`<div class="row"><span>${esc(s.Name)}<br><small>${esc(s.RegNo+', '+s.Class)}</small></span><button onclick="card('${esc(s.RegNo)}')">QR card</button></div>`).join('')}
+function card(r){const s=D.students.find(x=>x.RegNo==r);$('card').hidden=false;$('qr').innerHTML='';new QRCode($('qr'),{text:s.Token,width:180,height:180});$('cname').textContent=s.Name+' ('+r+')';$('card').scrollIntoView()}
+let cam;
+function scan(){if(cam)return;cam=new Html5Qrcode('cam');cam.start({facingMode:'environment'},{fps:8,qrbox:220},c=>{if(c!==last&&!busy){last=c;act('attend',{code:c})}}).catch(()=>{cam=null;say('Camera එකට අවසර දෙන්න')})}
+document.querySelectorAll('[data-t]').forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.dataset.t;b.onclick=()=>{document.querySelectorAll('[data-t]').forEach(x=>x.hidden=x!==s);[...$('nav').children].forEach(x=>x.className=x===b?'on':'');$('card').hidden=true};$('nav').append(b);if(!i)b.click();else s.hidden=true});
+if(token)load();
+</script></html>
