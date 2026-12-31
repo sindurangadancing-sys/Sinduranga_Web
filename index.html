@@ -4,56 +4,188 @@
 <style>
 :root{--m:#6d1236;--g:#c9962f;--bg:#f6f7f8;--c:#fff;--t:#1d1a22}
 *{box-sizing:border-box}body{margin:0;font:16px/1.6 'Noto Sans Sinhala',system-ui,sans-serif;background:var(--bg);color:var(--t)}
-header{background:var(--m);color:#fff;padding:12px 16px;border-bottom:4px solid var(--g);font-size:1.25rem}
+body>header{background:var(--m);color:#fff;padding:12px 16px;border-bottom:4px solid var(--g);font-size:1.25rem}
 nav{display:flex;overflow-x:auto;background:var(--c)}nav button{background:none;color:var(--t);border-bottom:3px solid transparent;border-radius:0;white-space:nowrap}
 nav button.on{border-color:var(--m);color:var(--m)}
 main{max-width:760px;margin:auto;padding:16px}
-input,select,button{font:inherit;padding:10px 14px;border:1px solid #ccc;border-radius:6px}
+textarea{width:100%;font:inherit}input,select,button{font:inherit;padding:10px 14px;border:1px solid #ccc;border-radius:6px}
 input,select{width:100%;margin-bottom:8px;background:var(--c)}
 button{background:var(--m);color:#fff;border:0;cursor:pointer}
 .row{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--c);padding:10px;border-bottom:1px solid #e5e5e5}
 [hidden]{display:none!important}#msg{position:fixed;bottom:12px;left:12px;right:12px;background:var(--t);color:#fff;padding:12px;border-radius:6px}
-@media print{body>*,main>*{display:none!important}main,#card{display:block!important;text-align:center}}
+.idc{width:54mm;height:86mm;margin:auto;background:#fff;color:#1d1a22;border:2px solid var(--g);border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;font-size:11px;line-height:1.3}
+.idc .top{width:100%;background:var(--m);color:#fff;padding:1.5mm;font-weight:700}.idc .pic{width:22mm;height:26mm;object-fit:cover;border:1px solid var(--g);border-radius:2mm}.idc .qrs{display:flex;gap:6mm;justify-content:center;font-size:8px}.idc .qr img,.idc .qr canvas,.idc #web{width:18mm!important;height:18mm!important;display:block}
+#print{max-width:190mm;margin:auto;padding:8px}.cards{display:flex;flex-wrap:wrap;gap:4mm}.cards .idc{margin:0;break-inside:avoid}
+.cv{background:#fff;color:#1d1a22;padding:6mm;font-size:12px;break-after:page}.cv:last-child{break-after:auto}
+.cv header{display:flex;justify-content:space-between;gap:4mm;font-size:1em}.cv header img{width:30mm;height:35.5mm;object-fit:cover;border:2px solid var(--g)}
+.cv h4{color:var(--m);border-bottom:2px solid var(--g);margin:4mm 0 1mm}.cv .row{padding:1mm 0}
+@page{size:A4;margin:10mm}@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:#fff}body>*:not(#print),.bar{display:none!important}#print{padding:0}}
+.rep{border-collapse:collapse;width:100%;font-size:10px;background:#fff;color:#111}.rep th,.rep td{border:1px solid #999;padding:2px 4px;text-align:center}.rep tr{break-inside:avoid}
 </style>
 <header>සිඳුරඟ කලායතනය 2027</header>
 <main>
-<section id="login"><input id="user" placeholder="User name"><input id="pin" type="password" placeholder="PIN"><button onclick="login()">Login</button></section>
+<section id="slog"><h3>Student Login</h3><div id="scam"></div><button onclick="scanMe()">Card QR scan</button><p><input id="sreg" placeholder="Reg No" oninput="scanned=''"><input id="spin" type="password" inputmode="numeric" placeholder="PIN"><label><input type="checkbox" id="keep" style="width:auto"> මේ phone එකේ මතක තබාගන්න</label><button onclick="slogin()">Login</button></p><p><button onclick="$('slog').hidden=true;$('login').hidden=false;stop()">Admin login</button></p></section>
+<div id="me" hidden></div>
+<section id="login" hidden><input id="user" placeholder="User name"><input id="pin" type="password" placeholder="PIN"><button onclick="login()">Login</button></section>
 <div id="app" hidden>
 <nav id="nav"></nav>
 <section data-t="මුල් පිටුව"><div id="stats"></div><h3>මේ මාසේ හිඟ ගාස්තු</h3><div id="unpaid"></div>
 <h3>වියදමක් එකතු කරන්න</h3><input id="desc" placeholder="විස්තරය"><input id="eamt" type="number" placeholder="මුදල"><button onclick="act('expense',{desc:val('desc'),amount:val('eamt')})">වියදම සුරකින්න</button></section>
-<section data-t="සිසුන්"><input id="name" placeholder="නම"><select id="cls"></select><input id="grade" placeholder="ශ්‍රේණිය"><input id="wa" placeholder="WhatsApp අංකය">
-<button onclick="act('addStudent',{name:val('name'),cls:val('cls'),grade:val('grade'),whatsapp:val('wa')})">සිසුවා ලියාපදිංචි කරන්න</button>
-<p><input id="find" placeholder="නම හෝ Reg No සොයන්න" oninput="list()"></p><div id="list"></div></section>
-<section data-t="පැමිණීම"><div id="cam"></div><button onclick="scan()">Camera එකෙන් scan කරන්න</button><p><input id="code" placeholder="හෝ Reg No ලියන්න"><button onclick="act('attend',{code:val('code')})">පැමිණීම mark කරන්න</button></section>
-<section data-t="ගාස්තු"><select id="reg"></select><input id="month" type="month"><input id="amt" type="number" value="1000"><button onclick="act('pay',{reg:val('reg'),month:val('month'),amount:val('amt')})">ගෙවීම සුරකින්න</button></section>
+<section data-t="සිසුන්"><details><summary>නව සිසුවෙක් ලියාපදිංචි කරන්න</summary><p><b id="next"></b></p><div id="form"></div><button onclick="addField()">+ Add new field</button><p id="age"></p><button onclick="register()">සිසුවා ලියාපදිංචි කරන්න</button></details>
+<p><input id="find" placeholder="නම හෝ Reg No සොයන්න" oninput="showList()"></p><div id="list"></div><div id="detail"></div></section>
+<section data-t="Print"><label>පංතිය<select id="pcls"></select></label><label>CV එකේ පැමිණීම<select id="pm"><option value="1">පසුගිය මාසය</option><option value="3">පසුගිය මාස 3</option><option value="0">එපා</option></select></label><button onclick="bulk('cv')">1. CV print</button> <button onclick="bulk('card')">2. Student card print</button> <button onclick="pins()">3. Student PIN හදන්න</button></section>
+<section data-t="Results"><label>වසර (result tab)<select id="ry" onfocus="loadTabs()"><option value="">තෝරන්න</option></select></label><label>පංතිය<select id="rc"></select></label><label>ශ්‍රේණිය<select id="rg"><option value="">සියල්ල</option><option value="high">6 සහ ඉහළ</option><option value="low">5 සහ පහළ</option></select></label><label>පැමිණීම<select id="ra"><option value="">සියලු සිසුන්</option><option value="3m">පසුගිය මාස 3 තුළ ආ</option><option value="year">මේ වසරේ ආ</option><option value="2026">2026 දී ආ</option><option value="old">2026 ට පෙර ආ</option></select></label><button onclick="report()">Results බලන්න</button></section>
+<section data-t="Settings"><div id="set"></div><p><button onclick="saveConfig()">Settings සුරකින්න</button></p></section>
+<section data-t="පැමිණීම"><div id="cam"></div><button onclick="scan('cam',c=>{if(!c.startsWith('http'))act('attend',{code:c})})">Camera එකෙන් scan කරන්න</button><p><input id="code" placeholder="හෝ Reg No ලියන්න"><button onclick="act('attend',{code:val('code')})">පැමිණීම mark කරන්න</button><h3>Face recognition (දෙවන ක්‍රමය)</h3><select id="fcls"></select><button onclick="faceScan()">Face scan</button> <button onclick="stop()">නවත්තන්න</button><video id="video" muted playsinline hidden style="width:100%"></video><h3>Attendance report</h3><label>පංතිය<select id="ac"></select></label><label>Reg No (හිස් නම් සියලු සිසුන්)<input id="areg"></label><label>කාලය<select id="ap" onchange="periodType()"><option value="date">දවසක්</option><option value="month">මාසයක්</option><option value="number">වසරක්</option><option value="3m">පසුගිය මාස 3</option></select></label><input id="av" type="date"><button onclick="attReport()">Report බලන්න</button></section>
+<section data-t="ගාස්තු"><div id="paycam"></div><button onclick="scan('paycam',pick)">QR scan කරන්න</button><p><input id="payfind" placeholder="Reg No හෝ නම සොයන්න" oninput="fillReg()"></p><select id="reg"></select><input id="month" type="month"><input id="amt" type="number" value="1000"><button onclick="act('pay',{reg:val('reg'),month:val('month'),amount:val('amt')})">ගෙවීම සුරකින්න</button></section>
 </div>
-<div id="card" hidden><h2>සිඳුරඟ කලායතනය</h2><div id="qr" style="display:inline-block;background:#fff;padding:12px"></div><h3 id="cname"></h3><button onclick="print()">Print</button></div>
-</main><div id="msg" hidden></div>
+<div id="card" hidden><div class="idc"><div class="top">සිඳුරඟ කලායතනය</div><img id="pic" class="pic" alt=""><b id="cname"></b><small id="cinfo"></small><div class="qrs"><div><div id="qr" class="qr"></div>පැමිණීම</div><div><img id="web" alt="">Web app</div></div><div class="top">STUDENT ID 2027</div></div>
+<p class="tools"><label>Gallery / file එකෙන් photo<input type="file" accept="image/*" onchange="upload(this)"></label><button onclick="camOn()">Camera</button> <video id="pv" muted playsinline hidden style="width:100%"></video><button id="snap" hidden onclick="snap()">Capture</button><label><input type="checkbox" id="consent" style="width:auto"> Face attendance සඳහා දෙමාපියන්ගේ ලිඛිත අවසර ඇත</label><button onclick="run([current],'card')">Print card</button> <button onclick="run([current],'cv')">CV PDF</button></p><div id="editor" class="tools" hidden><canvas id="crop" width="440" height="520" style="width:220px;touch-action:none;cursor:move" onpointerdown="down(event)" onpointermove="move(event)" onpointerup="drag=null" onpointercancel="drag=null"></canvas><label>Zoom<input id="zoom" type="range" min="1" max="4" step=".05" oninput="paint()"></label><label>Light<input id="lit" type="range" min="-60" max="60" oninput="paint()"></label><label>Contrast<input id="con" type="range" min="-40" max="60" oninput="paint()"></label><label>Shadow<input id="sha" type="range" min="-60" max="100" oninput="paint()"></label><button onclick="savePhoto()">Photo සුරකින්න</button></div></div>
+</main><div id="print" hidden></div><div id="msg" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-const API='https://script.google.com/macros/s/AKfycbywVDZe8VKllLnX23mNvti7zr2XwdHaBugXMdoSQsDOV_E4JUzRW8aIEQYaq9ZJoo_1fA/exec';
+const API='PASTE_WEB_APP_URL_HERE';
 const $=id=>document.getElementById(id), val=id=>$(id).value.trim();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let token=sessionStorage.getItem('t'), D, busy=false, last='';
-$('cls').innerHTML=['Galewela','Beligamuwa','Madahapola','Madahapola Kanda','Makulpotha','Melsiripura','Omaragolla'].map(c=>`<option>${c}</option>`).join('');
+const CLASSES=['Galewela','Beligamuwa','Madahapola','Madahapola Kanda','Makulpotha','Melsiripura','Omaragolla'];
+const low=h=>h.trim().toLowerCase(), skip=h=>!h.trim()||['reg no','age','qr code'].includes(low(h));
+let C;
+function config(){const c=D.config||{cats:['සිසු විස්තර','දෙමාපිය විස්තර','පාසල් විස්තර','වෙනත්'],fields:{}};
+ D.head.forEach(h=>{if(skip(h)||c.fields[h])return;const k=low(h);
+  c.fields[h]={c:/father|mother|whatsapp|sibling|family/.test(k)?1:/school|grade|class|date|ලියාපදිංචි/.test(k)?2:/name|adress|gender|birthday|nic/.test(k)?0:c.cats.length-1,
+   r:!(D.config||/nic|sibling|family|ලියාපදිංචි/.test(k)),o:k=='class name'?CLASSES.join(','):k=='gender'?'Female,Male':''}});
+ c.design={title:'සිඳුරඟ කලායතනය',cv:'Student Profile',foot:'STUDENT ID 2027',m:'#6d1236',g:'#c9962f',photo:true,qr:true,guardian:true,sign:true,...c.design};c.portal={photo:true,att:true,pay:true,notice:'',hw:true,...c.portal};
+ if(typeof c.portal.hw!=='boolean')c.portal.hw=true;
+ D.head.forEach(h=>{const f=c.fields[h];if(f&&f.st===undefined)f.st=['full name','full name sinhala','class name','grade'].includes(low(h))});return c}
+const opts=o=>o.split(',').map(x=>x.trim()).filter(Boolean);
+function field(h){const f=C.fields[h],i=D.head.indexOf(h),req=f.r?'required':'',k=low(h);
+ return `<label>${esc(h)}${f.r?' *':''}${f.o?`<select data-f="${i}" ${req}><option value="">තෝරන්න</option>${opts(f.o).map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:`<input data-f="${i}" type="${k=='birthday'||k=='date'?'date':'text'}" ${req} ${k=='birthday'?'oninput="age(this.value)"':''}>`}</label>`}
+const grouped=(names,row)=>C.cats.map((cat,n)=>{const x=names.filter(h=>C.fields[h]&&Math.min(C.fields[h].c,C.cats.length-1)===n);return x.length?`<h4>${esc(cat)}</h4>`+x.map(row).join(''):''}).join('');
+function build(){const old={};document.querySelectorAll('[data-f]').forEach(e=>old[D.head[e.dataset.f]]=e.value);
+ C=config();$('form').innerHTML=grouped(D.head.filter(h=>!skip(h)),field);document.querySelectorAll('[data-f]').forEach(e=>e.value=old[D.head[e.dataset.f]]||'');
+ $('pcls').innerHTML='<option value="">සියලු පංති</option>';
+ const cl=D.head.find(h=>low(h)=='class name');$('fcls').innerHTML=opts((C.fields[cl]||{}).o||CLASSES.join(',')).map(c=>`<option>${esc(c)}</option>`).join('');$('pcls').innerHTML+=$('fcls').innerHTML;$('rc').innerHTML=$('ac').innerHTML=$('pcls').innerHTML;settings()}
+function settings(){$('set').innerHTML='<h3>Categories</h3>'+C.cats.map((c,n)=>`<div class="row"><input value="${esc(c)}" onchange="C.cats[${n}]=this.value;settings()"><button onclick="delCat(${n})">මකන්න</button></div>`).join('')+
+ `<button onclick="C.cats.push('අලුත් category');settings()">Category එකතු කරන්න</button><h3>Fields</h3><small>Dropdown එකක් ඕන නම් options කොමා වලින් වෙන් කර ලියන්න</small>`+
+ D.head.map((h,i)=>skip(h)?'':`<div class="row" style="flex-wrap:wrap"><b>${esc(h)}</b><label><input type="checkbox" style="width:auto" ${C.fields[h].r?'checked':''} onchange="C.fields[D.head[${i}]].r=this.checked"> අනිවාර්ය</label><label><input type="checkbox" style="width:auto" ${C.fields[h].hide?'':'checked'} onchange="C.fields[D.head[${i}]].hide=!this.checked"> CV එකේ</label><label><input type="checkbox" style="width:auto" ${C.fields[h].st?'checked':''} onchange="C.fields[D.head[${i}]].st=this.checked"> Student ට</label>
+ <select onchange="C.fields[D.head[${i}]].c=+this.value">${C.cats.map((c,n)=>`<option value="${n}" ${C.fields[h].c==n?'selected':''}>${esc(c)}</option>`).join('')}</select><input placeholder="Dropdown options" value="${esc(C.fields[h].o)}" onchange="C.fields[D.head[${i}]].o=this.value"></div>`).join('')+'<h3>CV සහ Card design</h3>'+
+ [['title','ආයතනයේ නම','text'],['cv','CV මාතෘකාව','text'],['foot','Card යට වචන','text'],['m','ප්‍රධාන පාට','color'],['g','Accent පාට','color'],['photo','Photo පෙන්වන්න'],['qr','Card එකේ QR'],['guardian','Card එකේ දෙමාපිය විස්තර'],['sign','CV එකේ අත්සන් ඉරි']].map(([k,t,type])=>type?`<label>${t}<input type="${type}" value="${esc(C.design[k])}" onchange="C.design.${k}=this.value"></label>`:`<label><input type="checkbox" style="width:auto" ${C.design[k]?'checked':''} onchange="C.design.${k}=this.checked"> ${t}</label>`).join('')+
+ `<button onclick="run([D.students[0].RegNo],'cv')">CV preview</button> <button onclick="run([D.students[0].RegNo],'card')">Card preview</button><h3>Student login එකේ පෙනෙන දේ</h3>`+
+ [['photo','Photo'],['att','පැමිණීම'],['pay','ගෙවීම්']].map(([k,t])=>`<label><input type="checkbox" style="width:auto" ${C.portal[k]?'checked':''} onchange="C.portal.${k}=this.checked"> ${t}</label>`).join('')+
+ `<label>සියලු සිසුන්ට දැනුම්දීම<textarea onchange="C.portal.notice=this.value">${esc(C.portal.notice)}</textarea></label>` +
+ `<h3>Homework</h3><label><input type="checkbox" style="width:auto" ${C.portal.hw!==false?'checked':''} onchange="C.portal.hw=this.checked"> Student ට homework පෙන්වන්න</label>
+ <label>Result sheet ID<input value="${esc(C.portal.results||'1cuEf03JzvkaJfhmGfdyI8C9U8BeUXByJ7UZITb3fWkY')}" onchange="C.portal.results=this.value.trim()"></label><label>Result tab නම<input value="${esc(C.portal.tab||'2027 All Results')}" onchange="C.portal.tab=this.value.trim()"></label>
+ <h4>Homework link එකක් දාන්න</h4><input id="hg" placeholder="ශ්‍රේණිය (උදා: 6)"><select id="hm">${Array.from({length:12},(_,i)=>`<option value="${i+1}">මාසය ${i+1}</option>`).join('')}</select><input id="hl" placeholder="Pre-filled form link (Reg No තැන REGNO)"><button onclick="act('hwSave',{grade:val('hg'),month:+val('hm'),link:val('hl')})">Link සුරකින්න</button>`}
+function delCat(n){if(C.cats.length<2)return;C.cats.splice(n,1);Object.values(C.fields).forEach(f=>{if(f.c>n)f.c--;else if(f.c==n)f.c=0});settings()}
+async function saveConfig(){if(await act('config',{config:C}))build()}
+async function addField(){const name=prompt('අලුත් field එකේ නම');if(name&&await act('addField',{name}))build()}
+function age(v){const b=new Date(v),n=new Date();let y=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))y--;$('age').textContent=v?'වයස: '+y:''}
+async function register(){const bad=[...document.querySelectorAll('[data-f][required]')].find(e=>!e.value.trim());
+ if(bad){bad.focus();return say('* ලකුණු කළ සියල්ල පුරවන්න (නැති නම් - ලියන්න)')}
+ const fields={};document.querySelectorAll('[data-f]').forEach(e=>fields[D.head[e.dataset.f]]=e.value);
+ if(await act('addStudent',{fields})){document.querySelectorAll('[data-f]').forEach(e=>e.value='');$('age').textContent='';card(D.added)}}
+const line=x=>`<div class="row"><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`;
+async function detail(r){$('detail').innerHTML='';try{const d=await api({action:'detail',reg:r});$('detail').innerHTML='<h3>සිසු විස්තර</h3>'+d.filter(x=>!C.fields[x[0]]).map(line).join('')+grouped(d.map(x=>x[0]),h=>line(d.find(x=>x[0]===h)));$('detail').scrollIntoView()}catch(e){say(e.message)}}
+const match=q=>{q=q.toLowerCase();return D.students.filter(s=>(s.RegNo+' '+s.Name+' '+s.Full).toLowerCase().includes(q)).sort((a,b)=>(b.RegNo===q)-(a.RegNo===q))};
+function fillReg(){$('reg').innerHTML=match(val('payfind')).map(s=>`<option value="${esc(s.RegNo)}">${esc(s.RegNo+' - '+s.Name)}</option>`).join('')}
+function pick(c){const s=D.students.find(x=>x.Token===c||x.RegNo===c);if(!s)return say('මේ card එක හඳුනන්නේ නෑ');$('payfind').value=s.RegNo;fillReg();say(s.Name);stop()}
 function say(m){$('msg').textContent=m;$('msg').hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>$('msg').hidden=true,4000)}
 async function api(body){const r=await fetch(API,{method:'POST',body:JSON.stringify({token,...body})});const j=await r.json();if(!j.ok)throw Error(j.error);return j.data}
 async function login(){try{token=await api({action:'login',user:val('user'),pin:val('pin')});sessionStorage.setItem('t',token);$('pin').value='';load()}catch(e){say(e.message)}}
-async function load(){try{D=await api({action:'data'});$('login').hidden=true;$('app').hidden=false;draw()}catch(e){say(e.message)}}
+async function load(){try{D=await api({action:'data'});$('slog').hidden=$('login').hidden=true;$('app').hidden=false;draw()}catch(e){say(e.message)}}
 async function act(action,d){if(busy)return;busy=true;say('සුරකිමින්...');
- try{const r=await api({action,...d});if(r.msg)say(r.msg);else{D=r;draw();say('සුරැකුණා');['name','grade','wa','desc','eamt'].forEach(i=>$(i).value='')}}catch(e){say(e.message)}busy=false}
+ try{const r=await api({action,...d});if(r.msg)say(r.msg);else{D=r;draw();say('සුරැකුණා');['desc','eamt'].forEach(i=>$(i).value='')}busy=false;return true}catch(e){say(e.message)}busy=false}
 function draw(){
  $('stats').innerHTML=[['සිසුන්',D.students.length],['අද පැමිණීම',D.today],['මාසේ ආදායම','Rs. '+D.income],['මාසේ වියදම','Rs. '+D.expense],['ඉතිරිය','Rs. '+(D.income-D.expense)]].map(x=>`<div class="row">${x[0]}<b>${x[1]}</b></div>`).join('');
  $('unpaid').innerHTML=D.unpaid.map(s=>{let n=s.WhatsApp.replace(/\D/g,'').replace(/^0/,'');if(n.length==9)n='94'+n;
   return `<div class="row">${esc(s.Name)} (${esc(s.RegNo)})${n?`<a target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(s.Name+' ගේ '+D.month+' මාසයේ පංති ගාස්තුව ගෙවීමට ඇත. ස්තූතියි.')}">WhatsApp</a>`:''}</div>`}).join('')||'හිඟ කිසිවක් නැත';
- $('reg').innerHTML=D.students.map(s=>`<option value="${esc(s.RegNo)}">${esc(s.RegNo+' - '+s.Name)}</option>`).join('');
- $('month').value=$('month').value||D.month;list()}
-function list(){const q=val('find').toLowerCase();$('list').innerHTML=D.students.filter(s=>(s.RegNo+' '+s.Name).toLowerCase().includes(q)).slice(0,30).map(s=>`<div class="row"><span>${esc(s.Name)}<br><small>${esc(s.RegNo+', '+s.Class)}</small></span><button onclick="card('${esc(s.RegNo)}')">QR card</button></div>`).join('')}
-function card(r){const s=D.students.find(x=>x.RegNo==r);$('card').hidden=false;$('qr').innerHTML='';new QRCode($('qr'),{text:s.Token,width:180,height:180});$('cname').textContent=s.Name+' ('+r+')';$('card').scrollIntoView()}
+ if(!C||!$('form').innerHTML)build();
+ $('next').textContent='Reg No: '+D.next+' (auto)';
+ fillReg();
+ $('month').value=$('month').value||D.month;showList()}
+function showList(){$('list').innerHTML=match(val('find')).slice(0,30).map(s=>`<div class="row"><span>${esc(s.Name)}<br><small>${esc(s.RegNo+', '+s.Class)}</small></span><span><button onclick="detail('${esc(s.RegNo)}')">විස්තර</button> <button onclick="card('${esc(s.RegNo)}')">QR card</button> <button onclick="pins(['${esc(s.RegNo)}'])">PIN</button> <button onclick="run(['${esc(s.RegNo)}'],'cv')">CV</button></span></div>`).join('')}
+let current;
+async function card(r){camOff();$('editor').hidden=true;const s=D.students.find(x=>x.RegNo==r);current=r;$('card').hidden=false;$('qr').innerHTML='';new QRCode($('qr'),{text:s.Token,width:220,height:220});$('cname').textContent=s.Name;
+ $('pic').removeAttribute('src');$('web').src=qrUrl(SITE);$('cinfo').textContent=r+' | '+s.Class;$('consent').checked=false;$('card').scrollIntoView();
+ try{const i=await api({action:'info',reg:r});if(current!==r)return;if(i.photo)$('pic').src=i.photo;$('cinfo').innerText=`Reg No: ${r} | ${s.Class}\n${i.guardian}\n${i.phone}`}catch(e){say(e.message)}}
+let ready;
+function models(){return ready||(ready=(async()=>{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js';s.onload=ok;s.onerror=no;document.head.append(s)});
+ const u='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';for(const n of ['tinyFaceDetector','faceLandmark68Net','faceRecognitionNet'])await faceapi.nets[n].loadFromUri(u)})().catch(e=>{ready=null;throw e}))}
+const detect=el=>faceapi.detectAllFaces(el,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptors();
+let pic,camStream,zoom=1,px=0,py=0,drag;
+function camOff(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}$('pv').hidden=$('snap').hidden=true}
+function load1(img){pic=img;px=py=0;$('zoom').value=1;['lit','con','sha'].forEach(i=>$(i).value=0);$('editor').hidden=false;paint()}
+async function upload(inp){const f=inp.files[0];if(!f)return;camOff();try{load1(await createImageBitmap(f))}catch(e){say('Photo කියවිය නොහැක')}inp.value=''}
+async function camOn(){await stop();try{camStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},facingMode:'environment'}});const v=$('pv');v.srcObject=camStream;v.hidden=$('snap').hidden=false;await v.play()}catch(e){say('Camera එකට අවසර දෙන්න')}}
+async function snap(){const img=await createImageBitmap($('pv'));camOff();load1(img)}
+function paint(){const c=$('crop'),x=c.getContext('2d'),k=Math.max(c.width/pic.width,c.height/pic.height)*$('zoom').value,w=pic.width*k,h=pic.height*k;
+ px=Math.max(-(w-c.width)/2,Math.min((w-c.width)/2,px));py=Math.max(-(h-c.height)/2,Math.min((h-c.height)/2,py));
+ x.drawImage(pic,(c.width-w)/2+px,(c.height-h)/2+py,w,h);
+ const d=x.getImageData(0,0,c.width,c.height),p=d.data,l=+$('lit').value,t=1+$('con').value/100,sh=+$('sha').value,lut=new Uint8ClampedArray(256);
+ for(let v=0;v<256;v++)lut[v]=(v+sh*(1-v/255)**2-128)*t+128+l;
+ for(let i=0;i<p.length;i+=4){p[i]=lut[p[i]];p[i+1]=lut[p[i+1]];p[i+2]=lut[p[i+2]]}x.putImageData(d,0,0)}
+function down(e){drag=[e.clientX,e.clientY];e.target.setPointerCapture(e.pointerId)}
+function move(e){if(!drag)return;const k=e.target.width/e.target.clientWidth;px+=(e.clientX-drag[0])*k;py+=(e.clientY-drag[1])*k;drag=[e.clientX,e.clientY];paint()}
+async function savePhoto(){const r=current,c=$('crop');try{let face=null;
+ if($('consent').checked){say('මුහුණ පරීක්ෂා කරමින්...');await models();const d=await detect(c);if(d.length!==1)return say('එක මුහුණක් පැහැදිලිව තිබිය යුතුයි');face=Array.from(d[0].descriptor,x=>+x.toFixed(4))}
+ let q=.92,url=c.toDataURL('image/jpeg',q);while(url.length>80000&&q>.4){q-=.07;url=c.toDataURL('image/jpeg',q)}
+ if(await act('photo',{reg:r,image:url.split(',')[1],face}))card(r)}catch(e){say('Photo දැමීම අසාර්ථකයි')}}
+let stream;
+async function faceScan(){await stop();try{say('Face models load වෙමින්...');await models();const all=(await api({action:'faces'})).filter(x=>x.cls===val('fcls'));
+ if(!all.length)return say('මේ පංතියේ face data නැත');const v=$('video');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=stream;v.hidden=false;await v.play();
+ const mine=stream,skip=new Set();while(stream===mine){const d=await detect(v);if(stream!==mine)break;
+  if(d.length===1){const best=all.map(x=>({...x,dist:faceapi.euclideanDistance(d[0].descriptor,x.face)})).sort((a,b)=>a.dist-b.dist)[0];
+   if(best.dist<0.45&&!skip.has(best.reg)){skip.add(best.reg);if(confirm(best.name+' ('+best.reg+') ද?'))await act('attend',{code:best.reg})}}
+  await new Promise(ok=>setTimeout(ok,500))}}catch(e){say('Face scan අසාර්ථකයි')}}
 let cam;
-function scan(){if(cam)return;cam=new Html5Qrcode('cam');cam.start({facingMode:'environment'},{fps:8,qrbox:220},c=>{if(c!==last&&!busy){last=c;act('attend',{code:c})}}).catch(()=>{cam=null;say('Camera එකට අවසර දෙන්න')})}
-document.querySelectorAll('[data-t]').forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.dataset.t;b.onclick=()=>{document.querySelectorAll('[data-t]').forEach(x=>x.hidden=x!==s);[...$('nav').children].forEach(x=>x.className=x===b?'on':'');$('card').hidden=true};$('nav').append(b);if(!i)b.click();else s.hidden=true});
-if(token)load();
+async function stop(){camOff();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('video').hidden=true}const c=cam;cam=null;if(c)try{await c.stop();c.clear()}catch(e){}}
+async function scan(id,done){await stop();last='';cam=new Html5Qrcode(id);cam.start({facingMode:'environment'},{fps:8,qrbox:220},c=>{if(c!==last&&!busy){last=c;done(c)}}).catch(()=>{cam=null;say('Camera එකට අවසර දෙන්න')})}
+document.querySelectorAll('[data-t]').forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.dataset.t;b.onclick=()=>{stop();document.querySelectorAll('[data-t]').forEach(x=>x.hidden=x!==s);[...$('nav').children].forEach(x=>x.className=x===b?'on':'');$('card').hidden=true};$('nav').append(b);if(!i)b.click();else s.hidden=true});
+let scanned='';
+function scanMe(){scan('scam',c=>{if(c.startsWith('http'))return;scanned=c;$('sreg').value='Card ✓';stop();$('spin').focus()})}
+async function slogin(){await stop();try{const d=await api({action:'slogin',code:scanned||val('sreg'),pin:val('spin')});$('spin').value='';sessionStorage.setItem('st',d.session);if($('keep').checked)localStorage.setItem('st',d.session);me(d)}catch(e){say(e.message)}}
+function me(d){$('slog').hidden=true;$('me').hidden=false;const row=(a,b)=>`<div class="row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
+ $('me').innerHTML=(d.photo?`<img src="${d.photo}" style="width:120px;border-radius:8px">`:'')+`<h2>${esc(d.name)}</h2>`+(d.notice?`<p><b>${esc(d.notice)}</b></p>`:'')+hwHtml(d.hw)+d.details.map(x=>row(...x)).join('')+
+ (d.pay?'<h3>ගෙවීම්</h3>'+(d.pay.map(x=>row(x[0],'Rs. '+x[1])).join('')||'සටහන් නැත'):'')+(d.att?'<h3>පැමිණීම</h3>'+(d.att.map(x=>row(x,'✓')).join('')||'සටහන් නැත'):'')+'<p><button onclick="out()">Logout</button></p>'}
+function hwHtml(w){if(!w)return '';const names='ජනවාරි,පෙබරවාරි,මාර්තු,අප්‍රේල්,මැයි,ජූනි,ජූලි,අගෝස්තු,සැප්තැම්බර්,ඔක්තෝබර්,නොවැම්බර්,දෙසැම්බර්'.split(',');
+ return `<h3>Homework (12න් ${w.list.filter(x=>x.score!==null).length}ක් සම්පූර්ණයි)</h3>`+(w.error?`<p>${w.error}</p>`:'')+(w.list.map(x=>`<div class="row"><span>${names[x.month-1]}<br><small>${x.score!==null?'✅ කළා, ලකුණු: '+esc(x.score):w.error?'':'⏳ කරන්න තියෙනවා'}</small></span><a href="${esc(x.link)}" target="_blank" rel="noopener">Open</a></div>`).join('')||'<p>තාම homework නෑ</p>')+(w.past||[]).map(y=>`<details><summary>${y.year}${y.grade?' (ශ්‍රේණිය '+esc(y.grade)+')':''}: homework ${y.list.length}ක්</summary>${y.list.map(([n,v])=>`<div class="row"><span>Set ${n}</span><b>${esc(v)}</b></div>`).join('')}</details>`).join('')}
+let tabs;
+async function loadTabs(){if(tabs)return;tabs=true;try{const t=await api({action:'report'});$('ry').innerHTML=t.map(x=>`<option>${esc(x)}</option>`).join('');if(!t.length)say('Result tabs හමු නොවීය')}catch(e){tabs=false;say(e.message)}}
+async function report(){if(!val('ry')){await loadTabs();return say('වසර තෝරන්න')}say('සකසමින්...');
+ try{const r=await api({action:'report',tab:val('ry'),cls:val('rc'),grade:val('rg'),att:val('ra')});
+ r.sort((a,b)=>a.cls.localeCompare(b.cls)||a.reg-b.reg);
+ const sets=[...new Set([...Array(12)].map((_,i)=>i+1).concat(r.flatMap(x=>Object.keys(x.scores).map(Number))))].sort((a,b)=>a-b);
+ const title=[val('ry'),...['rc','rg','ra'].map(i=>$(i).selectedOptions[0].text)].join(' | ');
+ $('print').innerHTML=`<style>@page{size:A4 landscape;margin:8mm}</style><p class="bar"><button onclick="print()">Print / Save PDF</button> <button onclick="closePrint()">ආපසු</button></p><h3>සිඳුරඟ කලායතනය - Homework Results</h3><p>${esc(title)} | සිසුන් ${r.length} | * = ගණනය කළ ශ්‍රේණිය</p><div style="overflow-x:auto"><table class="rep"><thead><tr><th>Reg</th><th>නම</th><th>පංතිය</th><th>ශ්‍රේ.</th>${sets.map(n=>`<th>${n}</th>`).join('')}<th>කළ ගණන</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.reg)}</td><td>${esc(x.name)}</td><td>${esc(x.cls)}</td><td>${esc(x.grade)}${x.old?' *':''}</td>${sets.map(n=>`<td>${x.scores[n]?esc(x.scores[n].score):'-'}</td>`).join('')}<td>${Object.keys(x.scores).length}</td></tr>`).join('')}</tbody></table></div>`;
+ $('print').hidden=false;document.querySelector('body>header').hidden=document.querySelector('main').hidden=true;scrollTo(0,0)}catch(e){say(e.message)}}
+function periodType(){const p=val('ap'),i=$('av');i.hidden=p=='3m';if(p!='3m'){i.value='';i.type=p;i.placeholder=p=='number'?'වසර (උදා: 2027)':''}}
+async function attReport(){const period=val('ap'),value=period=='3m'?'':val('av');if(period!='3m'&&!value)return say('දිනය / මාසය / වසර තෝරන්න');say('සකසමින්...');
+ try{const r=await api({action:'attrep',period,value,cls:val('ac'),reg:val('areg')});r.sort((a,b)=>a.cls.localeCompare(b.cls)||a.reg-b.reg);
+ const day=period=='date',came=r.filter(x=>x.days.length).length,title=[val('areg')?'Reg No '+val('areg'):$('ac').selectedOptions[0].text,value||'පසුගිය මාස 3'].join(' | ');
+ $('print').innerHTML=`<p class="bar"><button onclick="print()">Print / Save PDF</button> <button onclick="closePrint()">ආපසු</button></p><h3>සිඳුරඟ කලායතනය - Attendance</h3><p>${esc(title)} | සිසුන් ${r.length}, පැමිණි ${came}</p><table class="rep"><thead><tr><th>Reg</th><th>නම</th><th>පංතිය</th>${day?'<th>තත්ත්වය</th><th>වේලාව</th>':'<th>දින ගණන</th><th>දින</th>'}</tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.reg)}</td><td>${esc(x.name)}</td><td>${esc(x.cls)}</td>${day?`<td>${x.days.length?'✓':'✗'}</td><td>${esc(x.days[0]?x.days[0][1]:'')}</td>`:`<td>${x.days.length}</td><td>${x.days.map(d=>period=='month'?d[0].slice(8):d[0].slice(period=='number'?5:0)).join(', ')}</td>`}</tr>`).join('')}</tbody></table>`;
+ $('print').hidden=false;document.querySelector('body>header').hidden=document.querySelector('main').hidden=true;scrollTo(0,0)}catch(e){say(e.message)}}
+function out(){localStorage.removeItem('st');sessionStorage.clear();location.reload()}
+async function pins(regs){const c=val('pcls');regs=regs||D.students.filter(s=>!c||s.Class===c).map(s=>s.RegNo);
+ if(!regs.length||!confirm(`සිසුන් ${regs.length}කට අලුත් PIN හැදෙයි. පරණ PIN වැඩ නොකරයි. හරිද?`))return;
+ try{const r=await api({action:'pins',regs});$('print').innerHTML=`<p class="bar"><button onclick="print()">Print</button> <button onclick="closePrint()">ආපසු</button></p>`+r.map(x=>`<div class="row" style="break-inside:avoid;border:1px dashed #888"><span>${esc(x.name)}<br>Reg No: ${esc(x.reg)}</span><b>PIN: ${x.pin}</b></div>`).join('');
+ $('print').hidden=false;document.querySelector('body>header').hidden=document.querySelector('main').hidden=true}catch(e){say(e.message)}}
+const kept=localStorage.getItem('st')||sessionStorage.getItem('st');
+if(token)load();else if(kept)api({action:'sdata',stoken:kept}).then(me).catch(e=>say(e.message));
+function bulk(type){const c=val('pcls'),regs=D.students.filter(s=>!c||s.Class===c).map(s=>s.RegNo);regs.length?run(regs,type):say('සිසුන් නැත')}
+const SITE=location.origin+location.pathname;
+function qrUrl(t){const d=document.createElement('div');new QRCode(d,{text:t,width:220,height:220});return d.querySelector('canvas').toDataURL()}
+function cardHtml(x){const d=C.design,g=k=>(x.details.find(v=>low(v[0])===k)||[])[1]||'';
+ return `<div class="idc"><div class="top">${esc(d.title)}</div>${d.photo&&x.photo?`<img class="pic" src="${x.photo}">`:''}<b>${esc(x.name)}</b><small>Reg No: ${esc(x.reg)} | ${esc(x.cls)}${d.guardian?`<br>${esc(g("mother's name")||g("father's name"))}<br>${esc(g("mother's contact")||g("father's contact"))}`:''}</small><div class="qrs">${d.qr?`<div class="qr"><img src="${qrUrl(x.token)}">පැමිණීම</div>`:''}<div class="qr"><img src="${qrUrl(SITE)}">Web app</div></div><div class="top">${esc(d.foot)}</div></div>`}
+function cvHtml(x){const d=C.design,v=Object.fromEntries(x.details),names=x.details.map(a=>a[0]).filter(h=>low(h)!=='qr code'&&!(C.fields[h]||{}).hide&&v[h]);
+ const other=names.filter(h=>!C.fields[h]).map(h=>line([h,v[h]])).join('');
+ return `<div class="cv"><header><div><h2>${esc(d.title)}</h2><h3>${esc(d.cv)}</h3><b>${esc(x.name)}</b><br>Reg No: ${esc(x.reg)} | ${esc(x.cls)}</div>${d.photo&&x.photo?`<img src="${x.photo}">`:''}</header>${other}${grouped(names,h=>line([h,v[h]]))}
+ ${x.att.length?'<h4>පැමිණීම</h4>'+x.att.map(([m,days])=>line([m,days.length?`දින ${days.length} (${days.join(', ')})`:'සටහන් නැත'])).join(''):''}${d.sign?'<p style="margin-top:14mm;display:flex;justify-content:space-between"><span>............<br>දිනය</span><span>............<br>අධ්‍යක්ෂ</span></p>':''}</div>`}
+let printing=false;
+async function run(regs,type){if(printing)return;printing=true;try{const all=[];for(let i=0;i<regs.length;i+=10){say(`සකසමින් ${i}/${regs.length}`);all.push(...await api({action:'print',regs:regs.slice(i,i+10),months:type=='cv'?val('pm'):0}))}
+ const p=$('print');p.style.setProperty('--m',C.design.m);p.style.setProperty('--g',C.design.g);
+ p.innerHTML=`<p class="bar"><button onclick="print()">Print / Save PDF (${all.length})</button> <button onclick="closePrint()">ආපසු</button></p>`+(type=='cv'?all.map(cvHtml).join(''):`<div class="cards">${all.map(cardHtml).join('')}</div>`);
+ p.hidden=false;document.querySelector('body>header').hidden=document.querySelector('main').hidden=true;scrollTo(0,0)}catch(e){say(e.message)}printing=false}
+function closePrint(){$('print').hidden=true;$('print').innerHTML='';document.querySelector('body>header').hidden=document.querySelector('main').hidden=false}
 </script></html>
