@@ -27,6 +27,7 @@ button{background:var(--m);color:#fff;border:0;cursor:pointer}
 #set{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px}
 #print .row button{display:none}
 #prog{position:fixed;left:12px;right:12px;bottom:12px;background:#1d1a22;color:#fff;padding:12px;border-radius:8px;z-index:30}.track{height:10px;background:#555;border-radius:5px;margin:8px 0;overflow:hidden}#pbar{height:100%;width:0;background:#c9962f;transition:width .6s}
+.rep th{background:#f3d999;color:#111}.rep tr.tot th{background:#14532d;color:#fff}
 </style>
 <header>සිඳුරඟ කලායතනය 2027</header>
 <main>
@@ -45,7 +46,7 @@ button{background:var(--m);color:#fff;border:0;cursor:pointer}
 <section data-t="Print"><label>පංතිය<select id="pcls"></select></label><label>CV එකේ පැමිණීම<select id="pm"><option value="1">පසුගිය මාසය</option><option value="3">පසුගිය මාස 3</option><option value="0">එපා</option></select></label><button onclick="bulk('cv')">1. CV print</button> <button onclick="bulk('card')">2. Student card print</button> <button onclick="pins()">3. Student PIN ලැයිස්තුව</button></section>
 <section data-t="Results"><label>වසර (result tab)<select id="ry" onfocus="loadTabs()"><option value="">තෝරන්න</option></select></label><label>පංතිය<select id="rc"></select></label><label>ශ්‍රේණිය<select id="rg"><option value="">සියල්ල</option><option value="high">6 සහ ඉහළ</option><option value="low">5 සහ පහළ</option></select></label><label>පැමිණීම<select id="ra"><option value="">සියලු සිසුන්</option><option value="3m">පසුගිය මාස 3 තුළ ආ</option><option value="year">මේ වසරේ ආ</option><option value="2026">2026 දී ආ</option><option value="old">2026 ට පෙර ආ</option></select></label><button onclick="report()">Results බලන්න</button></section>
 <section data-t="Settings"><div id="set"></div><p><button onclick="saveConfig()">Settings සුරකින්න</button></p></section>
-<section data-t="පැමිණීම"><div id="cam"></div><button onclick="scan('cam',c=>{if(!c.startsWith('http'))act('attend',{code:c})})">Camera එකෙන් scan කරන්න</button><p><input id="code" placeholder="හෝ Reg No ලියන්න"><button onclick="act('attend',{code:val('code')})">පැමිණීම mark කරන්න</button><h3>Face recognition (දෙවන ක්‍රමය)</h3><select id="fcls"></select><button onclick="faceScan()">Face scan</button> <button onclick="stop()">නවත්තන්න</button><video id="video" muted playsinline hidden style="width:100%"></video><h3>Attendance report</h3><label>පංතිය<select id="ac"></select></label><label>Reg No (හිස් නම් සියලු සිසුන්)<input id="areg"></label><label>කාලය<select id="ap" onchange="periodType()"><option value="date">දවසක්</option><option value="month">මාසයක්</option><option value="number">වසරක්</option><option value="3m">පසුගිය මාස 3</option></select></label><input id="av" type="date"><button onclick="attReport()">Report බලන්න</button></section>
+<section data-t="පැමිණීම"><div id="cam"></div><button onclick="scan('cam',c=>{if(!c.startsWith('http'))mark(c)})">Camera එකෙන් scan කරන්න</button><p><input id="code" placeholder="හෝ Reg No ලියන්න"><button onclick="mark(val('code'));$('code').value=''">පැමිණීම mark කරන්න</button><h3>Face recognition (දෙවන ක්‍රමය)</h3><select id="fcls"></select><button onclick="faceScan()">Face scan</button> <button onclick="stop()">නවත්තන්න</button><video id="video" muted playsinline hidden style="width:100%"></video><p><b id="qstat"></b></p><div id="recent"></div><h3>Attendance report</h3><label>පංතිය<select id="ac"></select></label><label>Reg No (හිස් නම් සියලු සිසුන්)<input id="areg"></label><label>කාලය<select id="ap" onchange="periodType()"><option value="date">දවසක්</option><option value="month">මාසයක්</option><option value="number">වසරක්</option><option value="3m">පසුගිය මාස 3</option></select></label><input id="av" type="date"><button onclick="attReport()">Report බලන්න</button></section>
 <section data-t="ගාස්තු"><div id="paycam"></div><button onclick="scan('paycam',pick)">QR scan කරන්න</button><p><input id="payfind" placeholder="Reg No හෝ නම සොයන්න" oninput="fillReg()" onchange="showFam()"></p><select id="reg" onchange="showFam()"></select><input id="month" type="month" onchange="showFam()"><div id="fam"></div></section>
 </div>
 <div id="card" hidden><div id="idc"></div>
@@ -108,16 +109,17 @@ async function register(){if(editing){const now=values(),fields={};for(const h i
  const ph=pending2;if(await act('addStudent',{fields,link:famLink()})){const reg=D.added;if(ph)await act('photo',{reg,...ph});pending2=null;$('prev').hidden=true;document.querySelectorAll('[data-f]').forEach(e=>e.value='');loadSib();$('age').textContent='';card(reg)}}
 const line=x=>`<div class="row"><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`;
 const badge=x=>`<div class="badge">${x.photo?`<img src="${x.photo}">`:'<div class="ph">Photo</div>'}<img src="${qrUrl(x.token)}"></div>`;
-async function detail(r){$('detail').innerHTML='';try{const [d,[x]]=await Promise.all([api({action:'detail',reg:r}),api({action:'print',regs:[r],months:0})]);$('detail').innerHTML=`<header class="prof"><div><h3>${esc(x.name)}</h3>Reg No: ${esc(x.reg)} | ${esc(x.cls)}</div>${badge(x)}</header>`+d.filter(x=>!C.fields[x[0]]).map(line).join('')+grouped(d.map(x=>x[0]),h=>line(d.find(x=>x[0]===h)));$('detail').scrollIntoView()}catch(e){say(e.message)}}
+async function detail(r){$('detail').innerHTML='';try{const [x]=await cached({action:'print',regs:[r],months:0}),d=x.details;$('detail').innerHTML=`<header class="prof"><div><h3>${esc(x.name)}</h3>Reg No: ${esc(x.reg)} | ${esc(x.cls)}</div>${badge(x)}</header>`+d.filter(x=>!C.fields[x[0]]).map(line).join('')+grouped(d.map(x=>x[0]),h=>line(d.find(x=>x[0]===h)));$('detail').scrollIntoView()}catch(e){say(e.message)}}
 const match=q=>{q=q.toLowerCase();return D.students.filter(s=>(s.RegNo+' '+s.Name+' '+s.Full).toLowerCase().includes(q)).sort((a,b)=>(b.RegNo===q)-(a.RegNo===q))};
 function fillReg(){$('reg').innerHTML=match(val('payfind')).map(s=>`<option value="${esc(s.RegNo)}">${esc(s.RegNo+' - '+s.Name)}</option>`).join('')}
 function pick(c){const s=D.students.find(x=>x.Token===c||x.RegNo===c);if(!s)return say('මේ card එක හඳුනන්නේ නෑ');$('payfind').value=s.RegNo;fillReg();say(s.Name);stop();showFam()}
 function say(m){$('msg').textContent=m;$('msg').hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>$('msg').hidden=true,4000)}
-let pending=0;
+let pending=0;const seen=new Map();
+async function cached(body){const k=JSON.stringify(body);if(!seen.has(k))seen.set(k,await api(body));return seen.get(k)}
 async function api(body){pending++;$('load').hidden=false;try{const r=await fetch(API,{method:'POST',body:JSON.stringify({token,...body})});const j=await r.json();if(!j.ok)throw Error(j.error);return j.data}finally{if(!--pending)$('load').hidden=true}}
 async function login(){try{token=await api({action:'login',user:val('user'),pin:val('pin')});sessionStorage.setItem('t',token);$('pin').value='';load()}catch(e){say(e.message)}}
-async function load(){try{D=await api({action:'data'});$('slog').hidden=$('login').hidden=true;$('app').hidden=false;draw()}catch(e){say(e.message)}}
-async function act(action,d){if(busy)return;busy=true;say('සුරකිමින්...');
+async function load(){try{D=await api({action:'data'});$('slog').hidden=$('login').hidden=true;$('app').hidden=false;setTimeout(()=>{keepQueue();flush()});draw()}catch(e){say(e.message)}}
+async function act(action,d){if(busy)return;busy=true;seen.clear();say('සුරකිමින්...');
  try{const r=await api({action,...d});if(r.msg)say(r.msg);else{D=r;draw();say('සුරැකුණා');['desc','eamt'].forEach(i=>$(i).value='')}busy=false;return true}catch(e){say(e.message)}busy=false}
 function draw(){
  $('stats').innerHTML=[['සිසුන්',D.students.length],['අද පැමිණීම',D.today],['මාසේ ආදායම','Rs. '+D.income],['මාසේ වියදම','Rs. '+D.expense],['ඉතිරිය','Rs. '+(D.income-D.expense)]].map(x=>`<div class="row">${x[0]}<b>${x[1]}</b></div>`).join('');
@@ -162,7 +164,7 @@ async function faceScan(){await stop();try{say('Face models load වෙමින
  if(!all.length)return say('මේ පංතියේ face data නැත');const v=$('video');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=stream;v.hidden=false;await v.play();
  const mine=stream,skip=new Set();while(stream===mine){const d=await detect(v);if(stream!==mine)break;
   if(d.length===1){const best=all.map(x=>({...x,dist:faceapi.euclideanDistance(d[0].descriptor,x.face)})).sort((a,b)=>a.dist-b.dist)[0];
-   if(best.dist<0.45&&!skip.has(best.reg)){skip.add(best.reg);if(confirm(best.name+' ('+best.reg+') ද?'))await act('attend',{code:best.reg})}}
+   if(best.dist<0.45&&!skip.has(best.reg)){skip.add(best.reg);if(confirm(best.name+' ('+best.reg+') ද?'))mark(best.reg)}}
   await new Promise(ok=>setTimeout(ok,500))}}catch(e){say('Face scan අසාර්ථකයි')}}
 let cam;
 async function stop(){camOff();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('video').hidden=true}const c=cam;cam=null;if(c)try{await c.stop();c.clear()}catch(e){}}
@@ -187,9 +189,9 @@ async function report(){if(!val('ry')){await loadTabs();return say('වසර �
  $('print').hidden=false;document.querySelector('body>header').hidden=document.querySelector('main').hidden=true;scrollTo(0,0)}catch(e){say(e.message)}}
 function periodType(){const p=val('ap'),i=$('av');i.hidden=p=='3m';if(p!='3m'){i.value='';i.type=p;i.placeholder=p=='number'?'වසර (උදා: 2027)':''}}
 async function attReport(){const period=val('ap'),value=period=='3m'?'':val('av');if(period!='3m'&&!value)return say('දිනය / මාසය / වසර තෝරන්න');say('සකසමින්...');
- try{const r=await api({action:'attrep',period,value,cls:val('ac'),reg:val('areg')});r.sort((a,b)=>a.cls.localeCompare(b.cls)||a.reg-b.reg);
- const day=period=='date',came=r.filter(x=>x.days.length).length,title=[val('areg')?'Reg No '+val('areg'):$('ac').selectedOptions[0].text,value||'පසුගිය මාස 3'].join(' | ');
- $('print').innerHTML=`<p class="bar"><button onclick="print()">Print / Save PDF</button> <button onclick="closePrint()">ආපසු</button></p><h3>සිඳුරඟ කලායතනය - Attendance</h3><p>${esc(title)} | සිසුන් ${r.length}, පැමිණි ${came}</p><table class="rep"><thead><tr><th>Reg</th><th>නම</th><th>පංතිය</th>${day?'<th>තත්ත්වය</th><th>වේලාව</th>':'<th>දින ගණන</th><th>දින</th>'}</tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.reg)}</td><td>${esc(x.name)}</td><td>${esc(x.cls)}</td>${day?`<td>${x.days.length?'✓':'✗'}</td><td>${esc(x.days[0]?x.days[0][1]:'')}</td>`:`<td>${x.days.length}</td><td>${x.days.map(d=>period=='month'?d[0].slice(8):d[0].slice(period=='number'?5:0)).join(', ')}</td>`}</tr>`).join('')}</tbody></table>`;
+ try{const r=await api({action:'attrep',period,value,cls:val('ac'),reg:val('areg')});r.splice(0,r.length,...r.filter(x=>x.days.length));r.sort((a,b)=>a.cls.localeCompare(b.cls)||a.reg-b.reg);
+ const day=period=='date',title=[val('areg')?'Reg No '+val('areg'):$('ac').selectedOptions[0].text,value||'පසුගිය මාස 3'].join(' | ');
+ $('print').innerHTML=`<p class="bar"><button onclick="print()">Print / Save PDF</button> <button onclick="closePrint()">ආපසු</button></p><h3>සිඳුරඟ කලායතනය - Attendance</h3><p>${esc(title)} | පැමිණි සිසුන් ${r.length}</p><table class="rep"><thead><tr><th>Reg</th><th>නම</th><th>පංතිය</th>${day?'<th>තත්ත්වය</th><th>වේලාව</th>':'<th>දින ගණන</th><th>දින</th>'}</tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.reg)}</td><td>${esc(x.name)}</td><td>${esc(x.cls)}</td>${day?`<td>${x.days.length?'✓':'✗'}</td><td>${esc(x.days[0]?x.days[0][1]:'')}</td>`:`<td>${x.days.length}</td><td>${x.days.map(d=>period=='month'?d[0].slice(8):d[0].slice(period=='number'?5:0)).join(', ')}</td>`}</tr>`).join('')}<tr class="tot"><th colspan="3">එකතුව: සිසුන් ${r.length}</th><th colspan="2">${day?'':'දින '+r.reduce((t,x)=>t+x.days.length,0)}</th></tr></tbody></table>`;
  $('print').hidden=false;document.querySelector('body>header').hidden=document.querySelector('main').hidden=true;scrollTo(0,0)}catch(e){say(e.message)}}
 function config0(){C=config()}
 const byClass=()=>Object.entries(D.unpaid.reduce((o,x)=>((o[x.cls]=o[x.cls]||[]).push(x),o),{})).sort();
@@ -200,7 +202,7 @@ function drawDue(){const open=[...document.querySelectorAll('#unpaid details[ope
  return `<div class="row"><span>${esc(x.name)} (${esc(x.reg)})<br><small>${dueText(x)} | Rs. ${due(x)}</small></span><span>${x.months.map(([m])=>`<button onclick="free('${esc(x.reg)}','${m}')">Free ${m.slice(5)}</button> `).join('')}${n?`<a target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(x.name+' ගේ '+x.months.map(m=>m[0]).join(', ')+' පංති ගාස්තු Rs. '+due(x)+' ගෙවීමට ඇත. ස්තූතියි.')}">WhatsApp</a>`:''}</span></div>`}).join('')}</details>`).join('')||'හිඟ කිසිවක් නැත'}
 function free(reg,month){if(confirm(`Reg No ${reg}, ${month} මාසය free කරන්නද?`))act('pay',{reg,month,amount:0})}
 function showPrint(html){$('print').innerHTML=`<p class="bar"><button onclick="print()">Print / Save PDF</button> <button onclick="closePrint()">ආපසු</button></p>`+html;$('print').hidden=false;document.querySelector('body>header').hidden=document.querySelector('main').hidden=true;scrollTo(0,0)}
-function printDue(){showPrint('<h3>හිඟ ගාස්තු</h3>'+byClass().map(([c,a])=>`<h4>${esc(c)} (Rs. ${total(a)})</h4><table class="rep"><tr><th>Reg</th><th>නම</th><th>හිඟ මාස (පැමිණි දින)</th><th>මුදල</th></tr>${a.map(x=>`<tr><td>${esc(x.reg)}</td><td>${esc(x.name)}</td><td>${dueText(x)}</td><td>${due(x)}</td></tr>`).join('')}</table>`).join(''))}
+function printDue(){showPrint('<h3>හිඟ ගාස්තු</h3>'+byClass().map(([c,a])=>`<h4>${esc(c)} (Rs. ${total(a)})</h4><table class="rep"><tr><th>Reg</th><th>නම</th><th>හිඟ මාස (පැමිණි දින)</th><th>මුදල</th></tr>${a.map(x=>`<tr><td>${esc(x.reg)}</td><td>${esc(x.name)}</td><td>${dueText(x)}</td><td>${due(x)}</td></tr>`).join('')}<tr class="tot"><th colspan="3">එකතුව</th><th>${total(a)}</th></tr></table>`).join(''))}
 // සහෝදරයන්
 const REL=['අයියා','මල්ලී','අක්කා','නංගී'], hid=k=>document.querySelector(`[data-f="${D.head.findIndex(h=>low(h)===k)}"]`), list2=v=>v?v.split(',').map(x=>x.trim()):[];
 function addSib(rel='',name=''){const d=document.createElement('div');d.className='sib';d.innerHTML=`<select><option value="">ඥාතිත්වය</option>${[...new Set([...REL,rel].filter(Boolean))].map(r=>`<option>${esc(r)}</option>`).join('')}</select><input list="kids" placeholder="නම හෝ Reg No සොයන්න" value="${esc(name)}">`;d.children[0].value=rel;d.onchange=()=>{syncSib();family()};$('sib').append(d)}
@@ -221,30 +223,53 @@ let famData;
 const state=h=>!h?'සටහන් නැත':h.paid!==null?(h.paid?'ගෙවා ඇත Rs. '+h.paid:'Free'):h.days?'⚠ හිඟයි':h.away?'නොපැමිණි':'සටහන් නැත';
 function prevText(hist,month){const [y,m]=month.split('-').map(Number),p=m>1?`${y}-${String(m-1).padStart(2,'0')}`:`${y-1}-12`,h=hist[p];return `${p}: පැමිණි දින ${h?h.days:0} | ${state(h)}`}
 function yearView(y){const {fam,info}=famData,months=Array.from({length:12},(_,i)=>`${y}-${String(i+1).padStart(2,'0')}`);
- $('year').innerHTML=fam.map((x,i)=>{const h=info[i].hist,used=months.filter(m=>h[m]);return `<h4>${esc(x.Name)} - ${y}</h4>`+(used.length?`<table class="rep"><tr><th>මාසය</th><th>දින</th><th>ගෙවීම</th></tr>${used.map(m=>`<tr><td>${m}</td><td>${h[m].days}</td><td>${state(h[m])}</td></tr>`).join('')}<tr><th>එකතුව</th><th>${used.reduce((t,m)=>t+h[m].days,0)}</th><th>Rs. ${used.reduce((t,m)=>t+(h[m].paid||0),0)}</th></tr></table>`:'<p>සටහන් නැත</p>')}).join('')}
+ $('year').innerHTML=fam.map((x,i)=>{const h=info[i].hist,used=months.filter(m=>h[m]);return `<h4>${esc(x.Name)} - ${y}</h4>`+(used.length?`<table class="rep"><tr><th>මාසය</th><th>දින</th><th>ගෙවීම</th></tr>${used.map(m=>`<tr><td>${m}</td><td>${h[m].days}</td><td>${state(h[m])}</td></tr>`).join('')}<tr class="tot"><th>එකතුව</th><th>${used.reduce((t,m)=>t+h[m].days,0)}</th><th>Rs. ${used.reduce((t,m)=>t+(h[m].paid||0),0)}</th></tr></table>`:'<p>සටහන් නැත</p>')}).join('')}
 async function showFam(){const r=val('reg'),month=val('month'),s=D.students.find(x=>x.RegNo===r);if(!s||!month)return $('fam').innerHTML='';
  const fam=(s.Fam?D.students.filter(x=>x.Fam===s.Fam):[s]).sort((a,b)=>a.RegNo-b.RegNo);
- try{const info=await api({action:'famInfo',month,regs:fam.map(x=>x.RegNo)});if(val('reg')!==r||val('month')!==month)return;
- $('fam').innerHTML=(fam.length>1?`<h4>පවුල ${esc(s.Fam)} (${fam.length} දෙනෙක්)</h4>`:'')+fam.map((x,i)=>{const p=info[i];return `<div class="row mem" data-r="${esc(x.RegNo)}" data-paid="${p.paid===null?'':p.paid}"><span>${esc(x.Name)} (${esc(x.RegNo)})<br><small>${prevText(p.hist,month)}</small></span>${p.paid===null?`<label><input type="checkbox" style="width:auto" ${p.absent?'checked':''} onchange="calc()"> මේ මාසේ නොපැමිණේ</label><input type="number" style="width:90px">`:`<b>ගෙවා ඇත: Rs. ${p.paid}</b>`}</div>`}).join('')+'<p><b id="sum"></b></p><button onclick="payFam()">ගෙවීම් සුරකින්න</button> '+[0,1].map(k=>`<button onclick="yearView(${+month.slice(0,4)-k})">${+month.slice(0,4)-k} සාරාංශය</button>`).join(' ')+'<div id="year"></div>';famData={fam,info};calc()}catch(e){say(e.message)}}
+ try{const info=await cached({action:'famInfo',month,regs:fam.map(x=>x.RegNo)});if(val('reg')!==r||val('month')!==month)return;
+ $('fam').innerHTML=(fam.length>1?`<h4>පවුල ${esc(s.Fam)} (${fam.length} දෙනෙක්)</h4>`:'')+fam.map((x,i)=>{const p=info[i];return `<div class="row mem" data-r="${esc(x.RegNo)}" data-paid="${p.paid===null?'':p.paid}"><span>${esc(x.Name)} (${esc(x.RegNo)})<br><small>${prevText(p.hist,month)}</small></span>${x.Free==='1'?`<b>Free card</b><button onclick="freeCard('${esc(x.RegNo)}',false)">Free card ඉවත් කරන්න</button>`:p.paid===null?`<label><input type="checkbox" style="width:auto" ${p.absent?'checked':''} onchange="calc()"> මේ මාසේ නොපැමිණේ</label><input type="number" style="width:90px"><button onclick="freeCard('${esc(x.RegNo)}',true)">Free card</button>`:`<b>ගෙවා ඇත: Rs. ${p.paid}</b>`}</div>`}).join('')+'<p><b id="sum"></b></p><button onclick="payFam()">ගෙවීම් සුරකින්න</button> '+[0,1].map(k=>`<button onclick="yearView(${+month.slice(0,4)-k})">${+month.slice(0,4)-k} සාරාංශය</button>`).join(' ')+'<div id="year"></div>';famData={fam,info};calc()}catch(e){say(e.message)}}
 function calc(){const rows=[...document.querySelectorAll('.mem')];let first=!rows.some(d=>d.dataset.paid!==''&&+d.dataset.paid>=C.fee.amount),t=0;
  rows.forEach(d=>{const i=d.querySelector('input[type=number]');if(!i)return;const away=d.querySelector('input[type=checkbox]').checked;i.disabled=away;i.value=away?'':first?C.fee.amount:C.fee.sib;if(!away){first=false;t+=+i.value}});$('sum').textContent='එකතුව: Rs. '+t;
  document.querySelectorAll('.mem input[type=number]').forEach(i=>i.oninput=()=>$('sum').textContent='එකතුව: Rs. '+[...document.querySelectorAll('.mem input[type=number]')].reduce((a,x)=>a+ +x.value,0))}
+async function freeCard(reg,on){if(!confirm(on?`Reg No ${reg} ට Free card දෙන්නද? (හැම මාසෙම ගාස්තු නැත)`:`Reg No ${reg} ගේ Free card ඉවත් කරන්නද?`))return;const keep=val('reg');
+ if(await act('freeCard',{reg,on})){$('reg').value=keep;showFam()}}
 async function payFam(){const items=[],absent=[];for(const d of document.querySelectorAll('.mem')){const i=d.querySelector('input[type=number]');if(!i)continue;if(i.disabled)absent.push(d.dataset.r);else if(i.value==='')return say('මුදල දාන්න');else items.push({reg:d.dataset.r,amount:+i.value})}
- if(!items.length&&!absent.length)return say('ගෙවීමට කිසිවක් නැත');await act('payFamily',{month:val('month'),items,absent})}
+ if(!items.length&&!absent.length)return say('ගෙවීමට කිසිවක් නැත');
+ if(busy)return;busy=true;say('සුරකිමින්...');const month=val('month'),regs=[...document.querySelectorAll('.mem')].map(d=>d.dataset.r),key=JSON.stringify({action:'famInfo',month,regs});
+ try{const r=await api({action:'payFamily',month,items,absent}),info=seen.get(key);seen.clear();
+  if(info){info.forEach(p=>{const x=r.saved.find(i=>i.reg===p.reg);p.absent=absent.includes(p.reg);if(x){p.paid=x.amount;p.hist[month]={days:0,away:false,...p.hist[month],paid:x.amount}}});seen.set(key,info)}
+  if(D.month===month)D.income+=r.saved.reduce((t,x)=>t+x.amount,0);
+  D.unpaid.forEach(u=>{if(r.saved.some(x=>x.reg===u.reg))u.months=u.months.filter(m=>m[0]!==month)});D.unpaid=D.unpaid.filter(u=>u.months.length);
+  const keep=val('reg');draw();$('reg').value=keep;await showFam();say('✓ ගෙවීම් සුරැකුණා')}catch(e){say(e.message)}busy=false}
 function showStatus(r){[...$('nav').children].find(b=>b.textContent==='ලේඛනය').click();editStatus(r)}
 async function addTo(n){const name=(prompt(C.cats[n]+' - අලුත් field එකේ නම')||'').trim();if(!name)return;
  if(!await act('config',{config:C})||!await act('addField',{name}))return;build();C.fields[name].c=n;if(await act('config',{config:C}))build()}
 // ආදායම
 let pays=[];
 const sum=a=>a.reduce((t,x)=>t+x.amount,0), groupBy=k=>Object.entries(pays.reduce((o,x)=>((o[k(x)]=o[k(x)]||[]).push(x),o),{})).sort();
-const table=(t,rows)=>`<h4>${t}</h4>`+(rows.length?`<table class="rep">${rows.map(([k,a])=>`<tr><td>${esc(k)}</td><td>${a.length}</td><td>Rs. ${sum(a)}</td></tr>`).join('')}</table>`:'<p>සටහන් නැත</p>');
-async function income(){try{pays=await api({action:'income'});drawIncome()}catch(e){say(e.message)}}
+const table=(t,head,rows)=>`<h4>${t}</h4>`+(rows.length?`<table class="rep"><tr><th>${head}</th><th>ගෙවීම් ගණන</th><th>මුදල</th></tr>${rows.map(([k,a])=>`<tr><td>${esc(k)}</td><td>${a.length}</td><td>Rs. ${sum(a)}</td></tr>`).join('')}<tr class="tot"><th>එකතුව</th><th>${rows.reduce((t,r)=>t+r[1].length,0)}</th><th>Rs. ${rows.reduce((t,r)=>t+sum(r[1]),0)}</th></tr></table>`:'<p>සටහන් නැත</p>');
+async function income(){try{pays=(await api({action:'income'})).filter(x=>x.amount>0);drawIncome()}catch(e){say(e.message)}}
 function drawIncome(){const open=[...document.querySelectorAll('#inc details[open]')].map(e=>e.dataset.d);
- $('inc').innerHTML=`<h3>මුළු ආදායම: Rs. ${sum(pays)}</h3>`+table('මාස අනුව',groupBy(x=>x.date.slice(0,7)))+table('පංති අනුව',groupBy(x=>x.cls))+'<h4>දින අනුව</h4>'+groupBy(x=>x.date).reverse().map(([d,a])=>`<details data-d="${d}" ${open.includes(d)?'open':''}><summary>${d}: ${a.length} ගෙවීම්, Rs. ${sum(a)}</summary>${a.map(x=>`<div class="row"><span>${esc(x.name)} (${esc(x.reg)})<br><small>${esc(x.cls)} | ${esc(x.month)} මාසයට | Rs. ${x.amount}</small></span><span class="bar"><button onclick="payEdit(${pays.indexOf(x)})">වෙනස් කරන්න</button> <button onclick="payEdit(${pays.indexOf(x)},true)">මකන්න</button></span></div>`).join('')}</details>`).join('')}
+ $('inc').innerHTML=`<h3>මුළු ආදායම: Rs. ${sum(pays)}</h3>`+table('මාස අනුව','මාසය',groupBy(x=>x.date.slice(0,7)))+table('පංති අනුව','පංතිය',groupBy(x=>x.cls))+'<h4>දින අනුව</h4>'+groupBy(x=>x.date).reverse().map(([d,a])=>`<details data-d="${d}" ${open.includes(d)?'open':''}><summary>${d}: ${a.length} ගෙවීම්, Rs. ${sum(a)}</summary>${a.map(x=>`<div class="row"><span>${esc(x.name)} (${esc(x.reg)})<br><small>${esc(x.cls)} | ${esc(x.month)} මාසයට | Rs. ${x.amount}</small></span><span class="bar"><button onclick="payEdit(${pays.indexOf(x)})">වෙනස් කරන්න</button> <button onclick="payEdit(${pays.indexOf(x)},true)">මකන්න</button></span></div>`).join('')}</details>`).join('')}
 async function payEdit(i,remove){const x=pays[i];let amount=null;
  if(remove){if(!confirm(`${x.name}: ${x.month} මාසයේ Rs. ${x.amount} ගෙවීම මකන්නද?`))return}else{const v=prompt(`${x.name} (${x.month}) - නිවැරදි මුදල`,x.amount);if(v===null||v.trim()===''||!(+v>=0))return;amount=+v}
  if(await act('payEdit',{id:x.id,reg:x.reg,amount}))income()}
 function printIncome(){const d=[...document.querySelectorAll('#inc details')];d.forEach(e=>e.open=true);showPrint('<h3>සිඳුරඟ කලායතනය - ආදායම</h3>'+$('inc').innerHTML)}
+// පැමිණීම් පෝලිම: phone එකේ තබාගෙන පිටිපස්සෙන් යවයි
+let queue=[],sending=false;
+try{queue=JSON.parse(localStorage.getItem('aq'))||[]}catch(e){}
+function keepQueue(){try{localStorage.setItem('aq',JSON.stringify(queue))}catch(e){}$('qstat').textContent=queue.length?`⏳ තාම Sheet එකට නොගිය ගණන: ${queue.length}`:''}
+function note(t){const d=document.createElement('div');d.className='row';d.textContent=t;$('recent').prepend(d);while($('recent').children.length>15)$('recent').lastChild.remove()}
+function mark(code){if(!code||!D)return;const s=D.students.find(x=>x.Token===code||x.RegNo===code),key=s?s.RegNo:code;
+ if(queue.some(q=>q.code===key))return say('දැනටමත් පෝලිමේ ඇත');
+ queue.push({code:key,at:Date.now()});keepQueue();say(s?'✓ '+s.Name:'පරීක්ෂා කරමින්...');if(navigator.vibrate)navigator.vibrate(80);flush()}
+async function flush(){if(sending||!token)return;sending=true;
+ while(queue.length){try{const r=await api({action:'attend',...queue[0]});note(r.msg);if(/නැත|⚠/.test(r.msg))say(r.msg)}
+  catch(e){if(e instanceof TypeError||e instanceof SyntaxError||/login|lock|Service|timeout|too many/i.test(e.message)){say('යැවීම අසාර්ථකයි, නැවත උත්සාහ කරයි: '+e.message);break}note('❌ '+e.message);say(e.message)}
+  queue.shift();keepQueue()}
+ sending=false}
+setInterval(flush,15000);
+addEventListener('beforeunload',e=>{if(queue.length)e.preventDefault()});
 function out(){localStorage.removeItem('st');sessionStorage.clear();location.reload()}
 async function pins(regs,renew){const c=val('pcls');regs=regs||D.students.filter(s=>!c||s.Class===c).map(s=>s.RegNo);
  if(!regs.length||renew&&!confirm('අලුත් PIN එකක් හදන්නද? පරණ එක වැඩ නොකරයි.'))return;
