@@ -26,6 +26,7 @@ button{background:var(--m);color:#fff;border:0;cursor:pointer}
 .side{display:flex;flex-direction:column;gap:4px;position:sticky;top:8px;align-self:start}.side button{background:var(--c);color:var(--t);text-align:left;border-left:4px solid transparent;font-size:.85rem;padding:10px 8px}.side button.on{border-color:var(--m);color:var(--m);font-weight:700}
 #set{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px}
 #print .row button{display:none}
+#prog{position:fixed;left:12px;right:12px;bottom:12px;background:#1d1a22;color:#fff;padding:12px;border-radius:8px;z-index:30}.track{height:10px;background:#555;border-radius:5px;margin:8px 0;overflow:hidden}#pbar{height:100%;width:0;background:#c9962f;transition:width .6s}
 </style>
 <header>සිඳුරඟ කලායතනය 2027</header>
 <main>
@@ -38,8 +39,9 @@ button{background:var(--m);color:#fff;border:0;cursor:pointer}
 <h3>වියදමක් එකතු කරන්න</h3><input id="desc" placeholder="විස්තරය"><input id="eamt" type="number" placeholder="මුදල"><button onclick="act('expense',{desc:val('desc'),amount:val('eamt')})">වියදම සුරකින්න</button></section>
 <section data-t="සිසුන්"><details><summary>නව සිසුවෙක් ලියාපදිංචි කරන්න</summary><p><b id="next"></b></p><datalist id="kids"></datalist><div id="form"></div><p><button onclick="photoForm()">📷 Photo ගන්න / වෙනස් කරන්න</button></p><img id="prev" alt="" hidden style="width:110px;border-radius:6px"><div id="slot"></div><button onclick="addField()">+ Add new field</button><p id="age"></p><button id="save" onclick="register()">සිසුවා ලියාපදිංචි කරන්න</button> <button id="cancel" hidden onclick="reset()">අවලංගු කරන්න</button></details>
 <p><input id="find" placeholder="නම හෝ Reg No සොයන්න" oninput="showList()"></p><div id="list"></div><div id="detail"></div></section>
-<section data-t="ලේඛනය"><label>වර්ගය<select id="lv" onchange="regList()"><option value="Active">පංති එන සිසුන්</option><option value="Alumni">ආදි ශිෂ්‍ය</option><option value="ves">වෙස් ශිල්පීන් (වසර අනුව)</option><option value="pahim">පාහිම්පත් ශිල්පීන් (වසර අනුව)</option><option value="Left">නැවතුණු සිසුන්</option></select></label><label>පංතිය<select id="lc" onchange="regList()"></select></label><button onclick="regList()">ලේඛනය බලන්න</button> <button onclick="printList()">Print / PDF</button> <button onclick="idle()">නොපැමිණෙන අය සොයන්න</button>
-<div id="sbox" hidden><h4 id="sname"></h4><input type="hidden" id="sr"><label>තත්ත්වය<select id="ss"><option value="Active">පංති එන</option><option value="Alumni">ආදි ශිෂ්‍ය</option><option value="Left">නැවතුණු</option></select></label><label>වෙස් බැඳි වසර<input id="sv" type="number" placeholder="නැත්නම් හිස්"></label><label>පාහිම්පත් වසර<input id="sp" type="number" placeholder="නැත්නම් හිස්"></label><button onclick="saveStatus()">සුරකින්න</button></div><div id="ledger"></div></section>
+<section data-t="ලේඛනය"><label>වර්ගය<select id="lv" onchange="regList()"><option value="Active">පංති එන සිසුන්</option><option value="Alumni">ආදි ශිෂ්‍ය</option><option value="ves">වෙස් / පාහිම්පත් ශිල්පීන් (දිනය අනුව)</option><option value="Left">නැවතුණු සිසුන්</option></select></label><label>පංතිය<select id="lc" onchange="regList()"></select></label><button onclick="regList()">ලේඛනය බලන්න</button> <button onclick="printList()">Print / PDF</button> <button onclick="idle()">නොපැමිණෙන අය සොයන්න</button>
+<div id="sbox" hidden><h4 id="sname"></h4><input type="hidden" id="sr"><label>තත්ත්වය<select id="ss"><option value="Active">පංති එන</option><option value="Alumni">ආදි ශිෂ්‍ය</option><option value="Left">නැවතුණු</option></select></label><label>වෙස් / පාහිම්පත් දිනය (කලින් දිනයක්)<select id="sold" onchange="$('sv').value=this.value"></select></label><label>නැත්නම් අලුත් දිනයක්<input id="sv" type="date"></label><button onclick="saveStatus()">සුරකින්න</button></div><div id="ledger"></div></section>
+<section data-t="ආදායම"><button onclick="income()">ආදායම බලන්න</button> <button onclick="printIncome()">Print / PDF</button><div id="inc"></div></section>
 <section data-t="Print"><label>පංතිය<select id="pcls"></select></label><label>CV එකේ පැමිණීම<select id="pm"><option value="1">පසුගිය මාසය</option><option value="3">පසුගිය මාස 3</option><option value="0">එපා</option></select></label><button onclick="bulk('cv')">1. CV print</button> <button onclick="bulk('card')">2. Student card print</button> <button onclick="pins()">3. Student PIN ලැයිස්තුව</button></section>
 <section data-t="Results"><label>වසර (result tab)<select id="ry" onfocus="loadTabs()"><option value="">තෝරන්න</option></select></label><label>පංතිය<select id="rc"></select></label><label>ශ්‍රේණිය<select id="rg"><option value="">සියල්ල</option><option value="high">6 සහ ඉහළ</option><option value="low">5 සහ පහළ</option></select></label><label>පැමිණීම<select id="ra"><option value="">සියලු සිසුන්</option><option value="3m">පසුගිය මාස 3 තුළ ආ</option><option value="year">මේ වසරේ ආ</option><option value="2026">2026 දී ආ</option><option value="old">2026 ට පෙර ආ</option></select></label><button onclick="report()">Results බලන්න</button></section>
 <section data-t="Settings"><div id="set"></div><p><button onclick="saveConfig()">Settings සුරකින්න</button></p></section>
@@ -48,7 +50,7 @@ button{background:var(--m);color:#fff;border:0;cursor:pointer}
 </div>
 <div id="card" hidden><div id="idc"></div>
 <div class="tools"><div id="cardslot"><div id="photobox"><label>Gallery / file එකෙන් photo<input type="file" accept="image/*" onchange="upload(this)"></label><button onclick="camOn()">Camera</button> <video id="pv" muted playsinline hidden style="width:100%"></video><button id="snap" hidden onclick="snap()">Capture</button><label><input type="checkbox" id="consent" style="width:auto"> Face attendance සඳහා දෙමාපියන්ගේ ලිඛිත අවසර ඇත</label><div id="editor" hidden><canvas id="crop" width="440" height="520" style="width:220px;touch-action:none;cursor:move" onpointerdown="down(event)" onpointermove="move(event)" onpointerup="drag=null" onpointercancel="drag=null"></canvas><label>Zoom<input id="zoom" type="range" min="1" max="4" step=".05" oninput="paint()"></label><label>Light<input id="lit" type="range" min="-60" max="60" oninput="paint()"></label><label>Contrast<input id="con" type="range" min="-40" max="60" oninput="paint()"></label><label>Shadow<input id="sha" type="range" min="-60" max="100" oninput="paint()"></label><button onclick="savePhoto()">Photo සුරකින්න</button></div></div></div><p><button onclick="run([current],'card')">Print card</button> <button onclick="run([current],'cv')">CV PDF</button></p></div></div>
-</main><div id="print" hidden></div><div id="msg" hidden></div><div id="load" hidden></div>
+</main><div id="print" hidden></div><div id="msg" hidden></div><div id="prog" hidden><span id="ptext"></span><div class="track"><div id="pbar"></div></div><button onclick="cancelled=true;$('prog').hidden=true">නවත්තන්න</button></div><div id="load" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
@@ -84,7 +86,7 @@ function settings(){build0();const names=['1. සිසු විස්තර','
  const menu=document.createElement('div');menu.className='side';const show=i=>{page=i;panels.forEach((p,k)=>{p.hidden=k!==i;menu.children[k].className=k===i?'on':''})};
  names.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>show(i);menu.append(b)});
  const body=document.createElement('div');body.append(...panels);$('set').innerHTML='';$('set').append(menu,body);show(page)}
-function build0(){$('set').innerHTML='<h3>Categories</h3>'+C.cats.map((c,n)=>`<div class="row"><input value="${esc(c)}" onchange="C.cats[${n}]=this.value;settings()"><button onclick="delCat(${n})">මකන්න</button></div>`).join('')+
+function build0(){$('set').innerHTML='<h3>Categories</h3>'+C.cats.map((c,n)=>`<div class="row"><input value="${esc(c)}" onchange="C.cats[${n}]=this.value;settings()"><button onclick="addTo(${n})">+ field</button><button onclick="delCat(${n})">මකන්න</button></div>`).join('')+
  `<button onclick="C.cats.push('අලුත් category');settings()">Category එකතු කරන්න</button><h3>Fields</h3><small>Dropdown එකක් ඕන නම් options කොමා වලින් වෙන් කර ලියන්න</small>`+
  D.head.map((h,i)=>skip(h)?'':`<div class="row" style="flex-wrap:wrap"><b>${esc(h)}</b><label><input type="checkbox" style="width:auto" ${C.fields[h].r?'checked':''} onchange="C.fields[D.head[${i}]].r=this.checked"> අනිවාර්ය</label><label><input type="checkbox" style="width:auto" ${C.fields[h].hide?'':'checked'} onchange="C.fields[D.head[${i}]].hide=!this.checked"> CV එකේ</label><label><input type="checkbox" style="width:auto" ${C.fields[h].st?'checked':''} onchange="C.fields[D.head[${i}]].st=this.checked"> Student ට</label>
  <select onchange="C.fields[D.head[${i}]].c=+this.value">${C.cats.map((c,n)=>`<option value="${n}" ${C.fields[h].c==n?'selected':''}>${esc(c)}</option>`).join('')}</select><input placeholder="Dropdown options" value="${esc(C.fields[h].o)}" onchange="C.fields[D.head[${i}]].o=this.value"></div>`).join('')+'<h3>CV සහ Card design</h3>'+
@@ -230,18 +232,31 @@ function calc(){const rows=[...document.querySelectorAll('.mem')];let first=!row
 async function payFam(){const items=[],absent=[];for(const d of document.querySelectorAll('.mem')){const i=d.querySelector('input[type=number]');if(!i)continue;if(i.disabled)absent.push(d.dataset.r);else if(i.value==='')return say('මුදල දාන්න');else items.push({reg:d.dataset.r,amount:+i.value})}
  if(!items.length&&!absent.length)return say('ගෙවීමට කිසිවක් නැත');await act('payFamily',{month:val('month'),items,absent})}
 function showStatus(r){[...$('nav').children].find(b=>b.textContent==='ලේඛනය').click();editStatus(r)}
+async function addTo(n){const name=(prompt(C.cats[n]+' - අලුත් field එකේ නම')||'').trim();if(!name)return;
+ if(!await act('config',{config:C})||!await act('addField',{name}))return;build();C.fields[name].c=n;if(await act('config',{config:C}))build()}
+// ආදායම
+let pays=[];
+const sum=a=>a.reduce((t,x)=>t+x.amount,0), groupBy=k=>Object.entries(pays.reduce((o,x)=>((o[k(x)]=o[k(x)]||[]).push(x),o),{})).sort();
+const table=(t,rows)=>`<h4>${t}</h4>`+(rows.length?`<table class="rep">${rows.map(([k,a])=>`<tr><td>${esc(k)}</td><td>${a.length}</td><td>Rs. ${sum(a)}</td></tr>`).join('')}</table>`:'<p>සටහන් නැත</p>');
+async function income(){try{pays=await api({action:'income'});drawIncome()}catch(e){say(e.message)}}
+function drawIncome(){const open=[...document.querySelectorAll('#inc details[open]')].map(e=>e.dataset.d);
+ $('inc').innerHTML=`<h3>මුළු ආදායම: Rs. ${sum(pays)}</h3>`+table('මාස අනුව',groupBy(x=>x.date.slice(0,7)))+table('පංති අනුව',groupBy(x=>x.cls))+'<h4>දින අනුව</h4>'+groupBy(x=>x.date).reverse().map(([d,a])=>`<details data-d="${d}" ${open.includes(d)?'open':''}><summary>${d}: ${a.length} ගෙවීම්, Rs. ${sum(a)}</summary>${a.map(x=>`<div class="row"><span>${esc(x.name)} (${esc(x.reg)})<br><small>${esc(x.cls)} | ${esc(x.month)} මාසයට | Rs. ${x.amount}</small></span><span class="bar"><button onclick="payEdit(${pays.indexOf(x)})">වෙනස් කරන්න</button> <button onclick="payEdit(${pays.indexOf(x)},true)">මකන්න</button></span></div>`).join('')}</details>`).join('')}
+async function payEdit(i,remove){const x=pays[i];let amount=null;
+ if(remove){if(!confirm(`${x.name}: ${x.month} මාසයේ Rs. ${x.amount} ගෙවීම මකන්නද?`))return}else{const v=prompt(`${x.name} (${x.month}) - නිවැරදි මුදල`,x.amount);if(v===null||v.trim()===''||!(+v>=0))return;amount=+v}
+ if(await act('payEdit',{id:x.id,reg:x.reg,amount}))income()}
+function printIncome(){const d=[...document.querySelectorAll('#inc details')];d.forEach(e=>e.open=true);showPrint('<h3>සිඳුරඟ කලායතනය - ආදායම</h3>'+$('inc').innerHTML)}
 function out(){localStorage.removeItem('st');sessionStorage.clear();location.reload()}
 async function pins(regs,renew){const c=val('pcls');regs=regs||D.students.filter(s=>!c||s.Class===c).map(s=>s.RegNo);
  if(!regs.length||renew&&!confirm('අලුත් PIN එකක් හදන්නද? පරණ එක වැඩ නොකරයි.'))return;
  try{const r=await api({action:'pins',regs,renew});showPrint(r.map(x=>`<div class="row" style="break-inside:avoid;border:1px dashed #888"><span>${esc(x.name)}<br>Reg No: ${esc(x.reg)}</span><b style="font-family:monospace;font-size:1.3rem">PIN: ${esc(x.pin)}</b></div>`).join('')+(r.length===1?`<p class="bar"><button onclick="pins(['${esc(r[0].reg)}'],true)">අලුත් PIN එකක් හදන්න</button></p>`:''))}catch(e){say(e.message)}}
 // සිසු ලේඛනය
-function regList(){const v=val('lv'),c=val('lc'),award=v==='ves'?'ves':v==='pahim'?'pahim':'';
+function regList(){const v=val('lv'),c=val('lc'),award=v==='ves'?'ves':'';
  const list=D.members.filter(x=>(!c||x.cls===c)&&(award?x[award]&&x.status!=='Left':x.status===v)).sort((a,b)=>a.reg-b.reg);
- const row=x=>`<div class="row"><span>${esc(x.name)} (${esc(x.reg)})<br><small>${esc(x.cls)}${x.ves?' | වෙස් '+esc(x.ves):''}${x.pahim?' | පාහිම්පත් '+esc(x.pahim):''}</small></span><button class="bar" onclick="editStatus('${esc(x.reg)}')">තත්ත්වය</button></div>`;
+ const row=x=>`<div class="row"><span>${esc(x.name)} (${esc(x.reg)})<br><small>${esc(x.cls)}${x.ves?' | වෙස්/පාහිම්පත් '+esc(x.ves):''}</small></span><button class="bar" onclick="editStatus('${esc(x.reg)}')">තත්ත්වය</button></div>`;
  const groups=award?[...new Set(list.map(x=>x[award]))].sort().reverse().map(y=>[y,list.filter(x=>x[award]===y)]):[['',list]];
  $('ledger').innerHTML=`<p><b>සිසුන් ${list.length}</b></p>`+groups.map(([y,a])=>(y?`<h4>${esc(y)} (${a.length})</h4>`:'')+a.map(row).join('')).join('')}
-function editStatus(r){const x=D.members.find(m=>m.reg===r);$('sr').value=r;$('sname').textContent=x.name+' ('+r+')';$('ss').value=x.status;$('sv').value=x.ves;$('sp').value=x.pahim;$('sbox').hidden=false;$('sbox').scrollIntoView()}
-async function saveStatus(){if(await act('status',{regs:[val('sr')],status:val('ss'),ves:val('sv'),pahim:val('sp')})){$('sbox').hidden=true;regList()}}
+function editStatus(r){const x=D.members.find(m=>m.reg===r);$('sr').value=r;$('sname').textContent=x.name+' ('+r+')';$('ss').value=x.status;$('sv').value=/^\d{4}-/.test(x.ves)?x.ves:'';const old=[...new Set(D.members.map(m=>m.ves).filter(Boolean))].sort().reverse();$('sold').innerHTML='<option value="">නැත</option>'+old.map(d=>`<option>${esc(d)}</option>`).join('');$('sold').value=x.ves;$('sbox').hidden=false;$('sbox').scrollIntoView()}
+async function saveStatus(){if(await act('status',{regs:[val('sr')],status:val('ss'),ves:val('sv')||val('sold')})){$('sbox').hidden=true;regList()}}
 async function idle(){say('සොයමින්...');try{const r=(await api({action:'attrep',period:'3m'})).filter(x=>!x.days.length);
  $('ledger').innerHTML=`<p><b>මාස 3ක් නොපැමිණි සිසුන් ${r.length}</b></p><label><input type="checkbox" style="width:auto" onchange="document.querySelectorAll('.idle').forEach(e=>e.checked=this.checked)"> සියල්ල තෝරන්න</label>`+r.map(x=>`<label class="row"><span><input type="checkbox" class="idle" style="width:auto" value="${esc(x.reg)}"> ${esc(x.name)} (${esc(x.reg)}) - ${esc(x.cls)}</span></label>`).join('')+'<p><button onclick="markLeft()">තෝරපු අය නැවතුණු ලෙස සලකුණු කරන්න</button></p>'}catch(e){say(e.message)}}
 async function markLeft(){const regs=[...document.querySelectorAll('.idle:checked')].map(e=>e.value);if(!regs.length)return say('සිසුන් තෝරන්න');
@@ -258,10 +273,12 @@ function cvHtml(x){const d=C.design,v=Object.fromEntries(x.details),names=x.deta
  const other=names.filter(h=>!C.fields[h]).map(h=>line([h,v[h]])).join('');
  return `<div class="cv"><header><div><h2>${esc(d.title)}</h2><h3>${esc(d.cv)}</h3><b>${esc(x.name)}</b><br>Reg No: ${esc(x.reg)} | ${esc(x.cls)}</div>${badge(d.photo?x:{token:x.token})}</header>${other}${grouped(names,h=>line([h,v[h]]))}
  ${x.att.length?'<h4>පැමිණීම</h4>'+x.att.map(([m,days])=>line([m,days.length?`දින ${days.length} (${days.join(', ')})`:'සටහන් නැත'])).join(''):''}${d.sign?'<p style="margin-top:14mm;display:flex;justify-content:space-between"><span>............<br>දිනය</span><span>............<br>අධ්‍යක්ෂ</span></p>':''}</div>`}
-let printing=false;
-async function run(regs,type){if(printing)return;printing=true;try{const all=[];for(let i=0;i<regs.length;i+=10){say(`සකසමින් ${i}/${regs.length}`);all.push(...await api({action:'print',regs:regs.slice(i,i+10),months:type=='cv'?val('pm'):0}))}
+let printing=false,cancelled=false;
+function progress(done,all){$('prog').hidden=false;$('pbar').style.width=Math.round(done/all*100)+'%';$('ptext').textContent=`සකසමින් ${done}/${all} (${Math.round(done/all*100)}%)`}
+async function run(regs,type){if(printing)return say('තව print එකක් සකසමින්...');printing=true;cancelled=false;$('msg').hidden=true;try{const all=[];for(let i=0;i<regs.length;i+=10){if(cancelled)break;progress(i,regs.length);all.push(...await api({action:'print',regs:regs.slice(i,i+10),months:type=='cv'?val('pm'):0}))}
+ if(cancelled){printing=false;return say('නවත්තන ලදි')}progress(1,1);$('prog').hidden=true;
  const p=$('print');look(p);
  p.innerHTML=`<p class="bar"><button onclick="print()">Print / Save PDF (${all.length})</button> <button onclick="closePrint()">ආපසු</button></p>`+(type=='cv'?all.map(cvHtml).join(''):`<div class="cards">${all.map(cardHtml).join('')}</div>`);
- p.hidden=false;document.querySelector('body>header').hidden=document.querySelector('main').hidden=true;scrollTo(0,0)}catch(e){say(e.message)}printing=false}
+ p.hidden=false;document.querySelector('body>header').hidden=document.querySelector('main').hidden=true;scrollTo(0,0)}catch(e){$('prog').hidden=true;say(e.message)}printing=false}
 function closePrint(){$('print').hidden=true;$('print').innerHTML='';document.querySelector('body>header').hidden=document.querySelector('main').hidden=false}
 </script></html>
